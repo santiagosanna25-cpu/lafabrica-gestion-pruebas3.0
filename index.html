@@ -13,7 +13,7 @@
 </head>
 <body><main class="wrap">
 <header class="brand"><div class="brand-mark">LF</div><h1>LA FÁBRICA</h1><p>Gestión interna · De Familia Sanna</p></header>
-<section id="login" class="panel login"><div class="eyebrow">Acceso privado</div><h2>Entrar a La Fábrica</h2><p>Ingresá el correo con el que te invitaron. Te enviaremos un enlace seguro para iniciar sesión.</p><form id="loginForm"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" placeholder="nombre@correo.com" required><button class="primary" id="sendLink">Enviar enlace de acceso</button></form><div id="loginMsg" class="notice"></div></section>
+<section id="login" class="panel login"><div class="eyebrow">Acceso privado</div><h2>Entrar a La Fábrica</h2><p>Ingresá el correo con el que te invitaron. Te enviaremos un enlace seguro para iniciar sesión.</p><form id="loginForm" onsubmit="window.sendLoginLink(event);return false;"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" placeholder="nombre@correo.com" required><button class="primary" id="sendLink">Enviar enlace de acceso</button></form><div id="loginMsg" class="notice"></div></section>
 <section id="app" class="hidden"><div class="panel">
 <div class="top"><div><div class="eyebrow">Panel de trabajo</div><h2>La Fábrica</h2><div id="userEmail" class="muted"></div></div><div class="actions"><span id="role" class="role">FAMILIA</span><button id="logout" class="secondary small">Salir</button></div></div>
 <div class="stats"><div class="stat"><strong id="customersCount">0</strong><span>Clientes activos</span></div><div class="stat"><strong id="ordersCount">0</strong><span>Pedidos</span></div><div class="stat"><strong id="pendingCount">0</strong><span>Pendientes</span></div><div class="stat"><strong id="productionCount">0</strong><span>Días de producción</span></div></div>
@@ -35,6 +35,7 @@
 const SUPABASE_URL="https://clwqnrhupatfgullmzwv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_tqoDD7wXs5ieWzjKtJg_3g_lDeic_21";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+window.lfSupabase=db;
 const $=id=>document.getElementById(id);
 let currentUser=null,isAdmin=false,customers=[],products=[],categories=[],flavors=[],orders=[],productionDraft=[];
 const money=n=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:2}).format(Number(n)||0);
@@ -101,7 +102,7 @@ $("usersList").addEventListener("click",async e=>{const b=e.target.closest("[dat
 $("refreshUsers").addEventListener("click",loadUsers);
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.goto)));
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("email").value.trim();$("sendLink").disabled=true;msg("loginMsg","Enviando enlace...");try{const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+window.location.pathname}});if(error)msg("loginMsg",error.message,true);else msg("loginMsg","Listo. Revisá tu correo y abrí el enlace una sola vez desde este dispositivo. Si no llega, esperá unos minutos antes de pedir otro.");}catch(err){msg("loginMsg","No se pudo enviar el enlace: "+(err?.message||"error de conexión"),true)}finally{$("sendLink").disabled=false}});
+window.sendLoginLink=async function(e){if(e)e.preventDefault();const email=$("email").value.trim();if(!email){msg("loginMsg","Ingresá tu correo electrónico.",true);return false}$("sendLink").disabled=true;msg("loginMsg","Conectando con el servicio de acceso...");try{const client=window.lfSupabase;if(!client){msg("loginMsg","No se pudo cargar el servicio de acceso. Actualizá la página o probá nuevamente en unos minutos.",true);return false}msg("loginMsg","Enviando enlace...");const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+window.location.pathname}});if(error)msg("loginMsg","No se pudo enviar: "+error.message,true);else msg("loginMsg","Solicitud enviada. Revisá tu correo y también Spam. Abrí el enlace una sola vez desde este dispositivo.");}catch(err){msg("loginMsg","No se pudo conectar: "+(err?.message||"error inesperado"),true)}finally{$("sendLink").disabled=false}return false};
 $("logout").addEventListener("click",async()=>{await db.auth.signOut()});
 $("productionDate").value=today();
 const authUrl=new URL(window.location.href);const authError=authUrl.searchParams.get("error_description")||authUrl.searchParams.get("error");if(authError)msg("loginMsg","No se pudo validar el enlace: "+authError,true);
