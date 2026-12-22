@@ -10,7 +10,7 @@ Estos archivos contienen la base SQL recibida y los ajustes de revisión.
 4. El bloque original `04_catalogo_inicial.sql`.
 5. `05_ajustes_funciones.sql`.
 
-Los bloques 02 y 04 fueron recibidos en el chat, pero todavía no están guardados como archivos independientes en este repositorio.
+Los bloques 02 y 04 también están guardados como archivos independientes en esta carpeta.
 
 ## Cambios aplicados en la revisión
 
