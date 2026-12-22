@@ -24,6 +24,17 @@ alter table public.production_items add column if not exists product_id uuid ref
 alter table public.production_items add column if not exists done boolean not null default false;
 alter table public.production_days alter column created_by set default auth.uid();
 
+-- Evita que una migración falle silenciosamente por datos duplicados preexistentes.
+do $
+begin
+  if exists(select 1 from public.orders where order_number is not null group by order_number having count(*)>1) then
+    raise exception 'Hay números de pedido duplicados. Corregilos antes de crear orders_number_uq.';
+  end if;
+  if exists(select 1 from public.production_days group by production_date having count(*)>1) then
+    raise exception 'Hay más de un día de producción para la misma fecha. Revisalo antes de crear production_date_uq.';
+  end if;
+end $;
+
 create unique index if not exists orders_number_uq on public.orders(order_number);
 create unique index if not exists orders_request_uq on public.orders(request_id);
 create unique index if not exists production_date_uq on public.production_days(production_date);
