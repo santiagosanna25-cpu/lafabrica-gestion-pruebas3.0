@@ -1,31 +1,35 @@
-# La Fábrica 2.0 · SQL revisado
+# La Fábrica · Gestión interna
 
-Archivos SQL del proyecto de gestión interna.
+## Base de datos
 
-## Orden de ejecución
+Los seis scripts SQL de esta carpeta ya fueron aplicados y verificados en el proyecto Supabase **La fabrica gestion**. Incluyen esquema, funciones, seguridad RLS, catálogo inicial y ajustes de permisos.
 
-Los seis scripts ya fueron aplicados y verificados en el proyecto Supabase **La fabrica gestion**:
+## Aplicación web
 
-1. `01_esquema.sql` — tablas, columnas e índices.
-2. `02_funciones_triggers.sql` — funciones y triggers.
-3. `03_seguridad_corregida.sql` — políticas RLS y permisos. Reemplaza el bloque 03 original.
-4. `04_catalogo_inicial.sql` — categorías, productos y sabores iniciales.
-5. `05_ajustes_funciones.sql` — validación de clientes, productos, sabores y precios desde la base.
-6. `06_ajustes_seguridad.sql` — endurecimiento de permisos y optimización de políticas.
+El archivo `index.html` contiene la aplicación interna publicada con GitHub Pages. La página pública de pedidos está en otro repositorio y no se modifica desde acá.
 
-## Verificaciones realizadas
+### Módulos disponibles
 
-- Se confirmó que el usuario administrador original sigue siendo el único perfil con rol `admin`.
-- Se conservaron los clientes existentes.
-- Se activó RLS en las 11 tablas del esquema público.
-- Se confirmó que no hay políticas RLS públicas/anon que hayan sido eliminadas.
-- Las funciones internas no quedan ejecutables por `anon`; las funciones RPC necesarias para la app requieren autenticación y validan el rol.
-- El catálogo inicial quedó cargado: 5 categorías, 18 productos y 10 sabores (incluido Venezolano).
-- Se comprobó dentro de una transacción revertida que los triggers de auditoría y numeración de pedidos funcionan.
-- Las migraciones quedaron registradas en Supabase.
+- **Inicio:** contadores, últimos pedidos y producción del día.
+- **Clientes:** alta, edición, búsqueda y activación/desactivación.
+- **Pedidos:** creación y edición con varios productos/sabores, cálculo de totales desde los precios del catálogo y cambios de estado.
+- **Producción:** planificación por fecha, carga de productos/sabores/cantidades, seguimiento de elaboraciones realizadas y comparación con pedidos.
+- **Historial:** búsqueda por período, cliente y estado; reporte de ventas entregadas por producto y sabor.
+- **Catálogo:** (solo administrador) productos, precios, categorías y sabores; permite activar/desactivar productos.
+- **Administración:** (solo administrador) habilitar o retirar acceso de familia a usuarios que ya hayan iniciado sesión.
 
-## Advertencias restantes
+### Seguridad y comportamiento
 
-El asesor de Supabase mantiene un aviso de protección contra contraseñas filtradas desactivada en Auth. También señala que algunas funciones `SECURITY DEFINER` son ejecutables por usuarios autenticados; las funciones que necesita la app se mantienen así y verifican permisos internamente. Las funciones auxiliares y de triggers que no necesitan llamadas directas fueron restringidas.
+- Acceso mediante Supabase Auth con enlace por correo.
+- Roles `admin` y `familia` verificados desde `profiles`.
+- RLS habilitado en las 11 tablas públicas.
+- La escritura de pedidos se realiza mediante `lf_save_order`, que calcula el precio desde `products.price`; el navegador no decide el precio.
+- Los pedidos entregados o cancelados solo pueden editarse por el administrador.
+- Los usuarios familia no pueden modificar el catálogo ni administrar accesos.
+- No se eliminan físicamente clientes; se desactivan para conservar el historial.
 
-La web pública de pedidos no se modificó. El frontend de gestión interna todavía necesita conectar sus módulos de pedidos, catálogo, producción, reportes y administración a estas tablas y funciones.
+### Notas
+
+- La comparación de producción considera pedidos pendientes, confirmados y en preparación con fecha de entrega hasta la fecha elegida (o sin fecha de entrega).
+- El reporte de ventas toma pedidos con estado `entregado` y usa la fecha de creación del pedido.
+- La tabla `production_days` admite un solo registro por fecha.
